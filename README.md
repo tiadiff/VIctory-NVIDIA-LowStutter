@@ -6,6 +6,23 @@ Currently rebased on **`VIctory-NVIDIA v2026.11.27.8`** (`64d4931`). Every chang
 
 > **Asset policy:** This repository and its releases contain **no game files, game code, decrypted assets, or third-party vendor DLLs**. You must supply your own legally obtained console dump (`game_scarlett_master.exe` and its data). See [docs/asset-policy.md](docs/asset-policy.md).
 
+## Milestones & Implemented Progress
+
+### Completed
+- [x] **Upstream-syncable architecture**: Clean linear commit stack rebased directly on `trustno1-coder/VIctory-NVIDIA v2026.11.27.8` (`64d4931`) with zero conflicts across upstream updates (44-file upstream release rebased cleanly).
+- [x] **`u64` bitset dynamic descriptor allocator (`crates/victory-gpu/src/descriptor/host.rs`)**: Replaced `Vec<bool>` byte-by-byte scanning in `HostHeap::dynamic` with `DynamicBits` (32 KiB L1-resident for 262k slots, 64-slot word scans via `trailing_zeros`/`trailing_ones`, word-masked range set/clear and `count_ones()` release accounting); verified against randomized reference ring-search tests and 51/51 `descriptor::host` tests.
+- [x] **Dense bucketed `HeapRanges` & trimmed `heap_buffer_pass` (`crates/victory-gpu/src/draw.rs`)**: Packed active buffer-view ranges densely into 16 `slot % HEAP_ROUND` buckets (`O(bucket)` `forget_part`, zero empty-slot scans over ~737k–1M heap slots; 0.41 ms over 72k active views spread across 720k slots). Moved `GetDeviceRemovedReason()` COM queries out of the per-chunk `each_view` loop, pre-sized `spans`, consumed `spans.into_values()` directly (eliminating ~4,400 redundant `Arc<Shadow>` clones/frame), and removed unused `next_unwatched` `HashMap` allocations when `VICTORY_UNWATCHED_FRAMES <= 1`.
+- [x] **Single-wait slow pipeline budgeting (`crates/victory-gpu/src/pipeline/make.rs`)**: Stopped slow non-screen pipelines compiling in the background from repeating 500 ms frame stalls across consecutive frames (`VICTORY_PIPELINE_WAIT_ONCE=1` by default) while keeping full budgets for screen and bake passes.
+- [x] **Hot-path allocation cleanup in submission & landing (`shadow.rs`, `host/send.rs`, `host.rs`)**: Reused a `thread_local!` scratch buffer in `relay_merge` (eliminating per-64-KiB `title.clone()` heap allocations), merged `send::take` dirty-range classification into a single pass over up to 80k runs/frame, and replaced the 2-element heap `Vec` in `refresh_front` with a stack `[u64; 2]`.
+- [x] **Console table-offset waterfall prover by shape (`crates/victory-shader/src/resource.rs`)**: Added `Tracer::waterfall_shape` fallback to prove single-block `s_cbranch_execnz` read-only table-offset waterfalls directly from their SSA/machine shape where `Structured` cannot track outer `EXEC` masks, lowering them to single-pass `NonUniformResourceIndex` accesses and cutting 4 group barriers per loop iteration on 32-lane NVIDIA GPUs; verified with 38/38 `resource::tests` and 6/6 hardware/WARP `waterfall_tests`.
+- [x] **Automatic 16/24+ thread worker-pool tuning in `victory.exe` (`apps/victory/src/play.rs`)**: Built-in launcher now auto-configures `VICTORY_PLACED_ORDER=1`, `VICTORY_THIN_THREADS=12`, `VICTORY_UNDER_THREADS=8`, and `VICTORY_LAND_THREADS=6/8` by logical CPU count (`GTA6_NO_TUNE=1` disables; F1 menu and `--set` always take precedence).
+- [x] **Clean-room verification & v1.0.0 Release**: All unit and GPU tests green (`victory-shader`, `victory-gpu`, `victory`), `cargo xtask policy` green (`290 files ok`), and Windows x64 `v1.0.0.zip` published with SHA-256 checksums.
+
+### Next Targets
+- [ ] Profile live RTX 4070 12 GB / 32 GB RAM frame logs (`F3` / play logs) to rank remaining CPU submission vs GPU bottlenecks.
+- [ ] Investigate aggressive unmapped host-texture reclamation and VRAM budget gating for 8–12 GB GPUs during long sessions.
+- [ ] Tackle remaining untranslated shaders in `victory-shader` (remaining 26 Wave64-to-Wave32 lowering failures and 5 descriptor-as-data cases).
+
 ---
 
 ## Why this fork exists
