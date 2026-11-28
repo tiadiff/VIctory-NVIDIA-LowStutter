@@ -1250,6 +1250,10 @@ static MOVIE_PLANE_NOTES: AtomicU64 = AtomicU64::new(0);
 static MOVIE_BINK_NOTES: AtomicU64 = AtomicU64::new(0);
 static MOVIE_PLANE_TAKES: AtomicU64 = AtomicU64::new(0);
 static MOVIE_PLANE_MISSES: AtomicU64 = AtomicU64::new(0);
+/// Last present frame on which DLSS Super Resolution actually ran. When the 3D
+/// scene is being upscaled by DLSS, any active Bink handle is an in-world/UI
+/// video rather than a full-screen movie and must not disable Frame Generation.
+static DLSS_LAST_FRAME: AtomicU64 = AtomicU64::new(0);
 
 /// Called when a list records a CPU-written movie plane upload. The upload
 /// can be recorded a list or two before the present that shows it, so it
@@ -1345,9 +1349,14 @@ pub(crate) fn take_movie_plane(frame: u64) -> bool {
 /// part without waiting. The caller at the title's Present passes its own
 /// `now_ms`; the async worker uses the result already taken.
 fn take_movie_plane_at(frame: u64, now_ms: u64) -> bool {
-    let active = frame <= MOVIE_PLANE_UNTIL_FRAME.load(Acquire)
-        || (frame <= BINK_IDLE_UNTIL_FRAME.load(Acquire)
-            && now_ms <= BINK_IDLE_UNTIL_MS.load(Acquire));
+    let dlss_frame = DLSS_LAST_FRAME.load(Acquire);
+    let active = if dlss_frame != 0 && frame <= dlss_frame.saturating_add(2) {
+        false
+    } else {
+        frame <= MOVIE_PLANE_UNTIL_FRAME.load(Acquire)
+            || (frame <= BINK_IDLE_UNTIL_FRAME.load(Acquire)
+                && now_ms <= BINK_IDLE_UNTIL_MS.load(Acquire))
+    };
     if active {
         MOVIE_PLANE_TAKES.fetch_add(1, Relaxed);
     } else {
@@ -1442,6 +1451,7 @@ fn evaluate(host: &crate::host::HostList, up: &Upscale, id: u64) -> bool {
         Err(why) => return fail(&why),
     };
     crate::external::output_written(up.resources[OUTPUT].0);
+    DLSS_LAST_FRAME.fetch_max(crate::queue::frame_count(), AcqRel);
     EVALUATED.fetch_add(1, Relaxed);
     let all = EVALUATED_ALL.fetch_add(1, Relaxed) + 1;
     if all == 1 || recorded.changed {
@@ -2592,6 +2602,7 @@ mod tests {
         BINK_IDLE_UNTIL_FRAME.store(0, Relaxed);
         BINK_IDLE_UNTIL_MS.store(0, Relaxed);
         BINK_MOVIES_OPEN.store(0, Relaxed);
+        DLSS_LAST_FRAME.store(0, Relaxed);
     }
 
     #[test]
