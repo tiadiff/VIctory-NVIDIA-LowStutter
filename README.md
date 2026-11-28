@@ -14,6 +14,17 @@ Tracked continuously on **`trustno1-coder/VIctory-NVIDIA`** (`v2026.11.28.03` / 
 
 ---
 
+## FPS Milestones (RTX 4070 12 GB / 32 GB RAM)
+
+Observed in-game 3D gameplay FPS milestones (excluding ~73–77 FPS menus/loading):
+
+- ✅ **54 FPS shown (`27` rendered FPS x2 DLSS FG) — Series S + DLSS Performance:** Peak 1s 3D gameplay (`23.6–26.0` rendered FPS / `~47–52` FPS shown sustained; `17.5` rendered FPS median across 35 heavy scenes).
+- ✅ **48 FPS shown (`24` rendered FPS x2 DLSS FG) — Series X 1440p + DLSS Performance:** Peak 1s 3D gameplay (`23` rendered -> `46` FPS shown median across 55 active FG windows; `17.7` rendered FPS median across 37 heavy scenes up to `11,377` draws/frame).
+- ✅ **46 FPS shown (`23` rendered FPS x2 DLSS FG) with active in-world Bink:** Restored 2x Frame Generation output (`21.9–23.2` rendered FPS -> `40–46` FPS shown) where Bink previously dropped output to `10.2–12.9` rendered FPS / `0` generated FPS.
+- ⬜ **60+ FPS shown (`30+` rendered FPS x2 DLSS FG) sustained in heavy 1440p 3D gameplay**
+
+---
+
 ## 6-Mode Launcher (`PLAY_FRAMEGEN.cmd`)
 
 Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`6`, plus `check`; use [`PLAY_FACES_FIX.cmd`](PLAY_FACES_FIX.cmd) to keep face-mesh relocation enabled) to verify save backups (SHA-256), download NVIDIA DLSS once, tune CPU pools (`VICTORY_INDIRECT_MERGE=1`, `6/4/4` worker caps on `< 24` logical CPUs, `12/8/8` on `24+`), and start the game in **6 preset configurations** (DLSS Frame Gen uses 2x on RTX 40 and 4x automatically on RTX 50):
@@ -184,13 +195,13 @@ Measured with `cargo test --release --locked -p victory-gpu --lib draw::heap_ran
 | Dense 16-bucket `HeapRanges` (`LowStutter`) | `0.41 ms` | **3.0x** |
 
 ### Live Play-Log Telemetry (RTX 4070 12 GB / i7-11700K / 32 GB RAM)
-Recorded from `%LOCALAPPDATA%\victory\logs\` on Windows 11 with **Series X 1440p + DLSS Performance + 2x DLSS Frame Generation** (`VICTORY_TEXTURE_ROOM_PERCENT=80`, 2,641 active DLSS gameplay presents):
+Recorded from `%LOCALAPPDATA%\victory\logs\` on Windows 11 with **DLSS Performance + 2x DLSS Frame Generation** (`VICTORY_TEXTURE_ROOM_PERCENT=80`):
 
 | Metric | Observed Result |
 | --- | --- |
-| DLSS Frame Generation output | **2,641 active presents -> 5,282 frames shown** (exact 2.0x) |
-| Settled heavy gameplay (`4,000+` draws/frame) | **23.6–26.0 rendered FPS** (~47–52 FPS shown with 2x FG; `39–42 ms/frame`) |
-| All 35 heavy windows (incl. PSO compiles, up to `7,437` draws/frame) | **17.5 rendered FPS** median |
+| Series S FG output (`001239`) | **2,641 active presents -> 5,282 frames shown** (exact 2.0x; peak **27 -> 54 FPS shown**) |
+| Series S heavy gameplay (`4,000+` draws/frame) | **23.6–26.0 rendered FPS** (~47–52 FPS shown with 2x FG; `39–42 ms/frame`) / **17.5 rendered FPS** median across 35 heavy windows (up to `7,437` draws/frame) |
+| Series X 1440p FG output (`224130`) | **1,214 active presents -> 2,412 frames shown** (peak **24 -> 48 FPS shown**, **23 -> 46 FPS shown** median across 55 active FG windows; **17.7 rendered FPS** median across 37 heavy windows up to `11,377` draws/frame) |
 | Descriptor heap sweep / heap-sync wait median | **`0.20 ms`** sweep / **`0.07 ms`** sync wait |
 | Device losses / crashes | **0** |
 
