@@ -117,12 +117,24 @@ Write-Host "Starting GTA VI: $what"
 Write-Host 'In the game: F1 settings menu, F3 stats panel. Keep this window open while playing.'
 $env:VICTORY_GAME_DIR = $GameDir
 $ErrorActionPreference = 'Continue'
-# foxhound reads these but play-foxhound.ps1 does not set them: AnyXboxX's worker pools for 16/24+ logical CPUs
-# (measured on an RTX 4070 SUPER: heavy scenes +22-29 %) and Vice-Tay's placed order. GTA6_NO_TUNE=1: leave them out.
+# foxhound reads these but play-foxhound.ps1 does not set them: AnyXboxX's worker pools for 24+ logical CPUs
+# (measured on an RTX 4070 SUPER: heavy scenes +22-29 %; <24 CPUs such as 8C/16T keep crate defaults 8/6/4 to avoid
+# oversubscription) and Vice-Tay's placed order. GTA6_NO_TUNE=1: leave them out.
 $cpus = [Environment]::ProcessorCount
-$more = @{ VICTORY_PLACED_ORDER = '1' }
-if ($cpus -ge 24) { $more.VICTORY_THIN_THREADS = '12'; $more.VICTORY_UNDER_THREADS = '8'; $more.VICTORY_LAND_THREADS = '8' }
-elseif ($cpus -ge 16) { $more.VICTORY_THIN_THREADS = '12'; $more.VICTORY_UNDER_THREADS = '8'; $more.VICTORY_LAND_THREADS = '6' }
+$more = @{ VICTORY_PLACED_ORDER = '1'; VICTORY_INDIRECT_MERGE = '1' }
+if ($Mode -in @('5', '6')) {
+    # Save 2-3 GB of VRAM (allocates only mip levels the title actually holds), cap per-pass staging stall,
+    # and keep texture pool at 62% of VRAM budget so DLSS + Frame Gen never hit out-of-VRAM (39) on 12 GB cards.
+    $more.VICTORY_LEVELS_ON_DEMAND = '1'
+    $more.VICTORY_TEXTURE_STAGE_MS = '12'
+    $more.VICTORY_TEXTURE_ROOM_PERCENT = '62'
+}
+if ($cpus -ge 24) {
+    $more.VICTORY_THIN_THREADS = '12'; $more.VICTORY_UNDER_THREADS = '8'; $more.VICTORY_LAND_THREADS = '8'
+} else {
+    # On 8C/16T (and smaller) CPUs, avoid oversubscribing the single-threaded submitting thread.
+    $more.VICTORY_THIN_THREADS = '6'; $more.VICTORY_PIPELINE_WORKERS = '4'; $more.VICTORY_DSTORAGE_WORKERS = '4'
+}
 # Extreme: the landing pool sat full at 8 (x6.1-6.6 of 8 in AnyXboxX's heavy scenes), one more pipeline worker.
 if (($Mode -in @('5', '6')) -and $cpus -ge 24) { $more.VICTORY_LAND_THREADS = '12'; $more.VICTORY_PIPELINE_WORKERS = '4' }
 if ($env:GTA6_NO_TUNE -eq '1') { $more = @{}; Write-Host 'GTA6_NO_TUNE=1: foxhound defaults (no pool or placed-order tuning).' }
