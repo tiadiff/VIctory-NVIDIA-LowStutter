@@ -2145,8 +2145,9 @@ impl<'a> Tracer<'a> {
     /// - `v_cmpx_eq_u32`/`_i32 exec, sX, vY` of the same two values, without
     ///   modifiers: EXEC becomes the lanes whose offset is the first lane's;
     /// - the table loads at those offsets (`loads`), waits and `s_nop`;
-    /// - the accesses that use them, which only read (`buffer_load_*`,
-    ///   `image_load*`, `image_sample*`, `image_gather*`), under that EXEC;
+    /// - the accesses that use them, which only read (`buffer_load*`,
+    ///   `tbuffer_load*`, `image_load*`, `image_sample*`, `image_gather*`,
+    ///   `image_get_lod*`), under that EXEC;
     /// - `s_andn2_wrexec` of a mask T with itself (EXEC and T become T and
     ///   not EXEC), then the branch.
     ///
@@ -2168,12 +2169,13 @@ impl<'a> Tracer<'a> {
         let wave64 = self.p.wave64;
         let halves: &[u8] = if wave64 { &[0, 1] } else { &[0] };
         if !matches!(block.exit, Exit::Branch { taken, not_taken } if taken == b && not_taken != b)
-            || block.preds.len() != 2
+            || block.preds.len() < 2
+            || accesses.is_empty()
+            || reads.is_empty()
         {
             return None;
         }
         let back = block.preds.iter().position(|&p| p == b)?;
-        let entry = 1 - back;
         let (exit, body) = block.insts.split_last()?;
         if exit.name() != "s_cbranch_execnz" {
             return None;
@@ -2205,12 +2207,18 @@ impl<'a> Tracer<'a> {
             {
                 return None;
             }
-            // From outside: T is a move of the EXEC the loop is entered with.
-            let (tb, ti) = self.defs[pt.args[entry].0 as usize]?;
-            let mov = self.inst((tb, ti));
+            // From outside: on every entry edge, T is a move of the EXEC the
+            // loop is entered with.
             let moves = if wave64 { "s_mov_b64" } else { "s_mov_b32" };
-            if mov.name() != moves || mov.read(Reg::S(EXEC + k))? != pe.args[entry] {
-                return None;
+            for entry in 0..block.preds.len() {
+                if entry == back {
+                    continue;
+                }
+                let (tb, ti) = self.defs[pt.args[entry].0 as usize]?;
+                let mov = self.inst((tb, ti));
+                if mov.name() != moves || mov.read(Reg::S(EXEC + k))? != pe.args[entry] {
+                    return None;
+                }
             }
             head_exec.push(pe.value);
         }
@@ -2303,9 +2311,11 @@ impl<'a> Tracer<'a> {
                 continue;
             }
             let reads_only = name.starts_with("buffer_load")
+                || name.starts_with("tbuffer_load")
                 || name.starts_with("image_load")
                 || name.starts_with("image_sample")
-                || name.starts_with("image_gather");
+                || name.starts_with("image_gather")
+                || name.starts_with("image_get_lod");
             if accesses.contains(&i) && reads_only && exec_is(inst, sel) {
                 continue;
             }
@@ -3593,6 +3603,26 @@ pub(crate) mod tests {
         assert_eq!(r.waterfall.compares.len(), 1);
         assert_eq!(r.waterfall.reads.len(), 1);
         assert_eq!(r.waterfall.loads, [load]);
+
+        // Verify `waterfall_shape` independently proves the same console waterfall
+        // directly from its SSA/machine shape (used as fallback when `Structured`
+        // cannot track EXEC through outer control flow).
+        let bytes: Vec<u8> = WATERFALL_INDEXED_WAVE32.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let p = crate::ir::build(&bytes, false, 32).unwrap();
+        let layout = [param(Table, 0, 1), param(Table, 1, 1)];
+        let t = Tracer::new(&p, &layout, HwStage::Cs, None).unwrap();
+        let (loop_b, load_i) = load;
+        let access_i = p.blocks[loop_b]
+            .insts
+            .iter()
+            .position(|inst| inst.name().starts_with("image_sample"))
+            .unwrap();
+        let proof = t
+            .waterfall_shape(loop_b, &[access_i], &r.waterfall.reads, &[load])
+            .expect("waterfall_shape should prove WATERFALL_INDEXED_WAVE32");
+        assert_eq!(proof.compares, r.waterfall.compares);
+        assert_eq!(proof.reads, r.waterfall.reads);
+        assert_eq!(load_i, load.1);
     }
 
     /// [`WATERFALL_INDEXED_WAVE32`] as a wave of 64 runs it: EXEC saved
