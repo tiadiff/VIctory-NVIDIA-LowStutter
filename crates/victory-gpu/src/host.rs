@@ -9326,27 +9326,30 @@ impl Batch {
             }
         }
         let found = front_spans(self.touches.drain(..));
-        let spans: Vec<_> = found
-            .into_iter()
-            .filter_map(|(key, from, to)| Some((self.spans.get(*self.spans_at.get(&key)?)?.0.clone(), from, to)))
-            .collect();
-        self.front = true;
-        for (shadow, from, to) in &spans {
-            self.ahead.insert(std::sync::Arc::as_ptr(shadow) as usize, (*from, *to));
+        let mut all = 0u64;
+        let mut skipped = 0u64;
+        let mut spans = Vec::new();
+        for (key, from, to) in found {
+            let Some(slot) = self.spans_at.get(&key).and_then(|&i| self.spans.get(i)) else {
+                continue;
+            };
+            all += 1;
+            self.ahead.insert(key, (from, to));
+            // Check `nothing_new` before cloning `Arc<Shadow>`: ~85-89% of spans
+            // are unchanged, so this avoids ~18k atomic Arc clone/drop ops/frame.
+            if slot.0.nothing_new(from, to - from) {
+                skipped += 1;
+                continue;
+            }
+            spans.push((slot.0.clone(), from, to));
         }
+        self.front = true;
         FLUSHES[0].fetch_add(1, Ordering::Relaxed);
-        FLUSHES[1].fetch_add(spans.len() as u64, Ordering::Relaxed);
+        FLUSHES[1].fetch_add(all, Ordering::Relaxed);
+        FLUSHES[2].fetch_add(skipped, Ordering::Relaxed);
         let _flush = crate::timeline::span("refreshes of copies");
         let started = std::time::Instant::now();
         let before = [0, 2].map(|i| PREPARING[i].load(Ordering::Relaxed));
-        // Always filter out spans known to copy nothing before `ask_ahead` and
-        // `wide_each_from`: ~85% of spans are unchanged, so filtering up front
-        // avoids redundant write-watch queries, thread-pool dispatch overhead,
-        // and thousands of cross-core atomic increments on `FLUSHES[2]`.
-        let mut spans = spans;
-        let all = spans.len();
-        spans.retain(|(shadow, from, to)| !shadow.nothing_new(*from, *to - *from));
-        FLUSHES[2].fetch_add((all - spans.len()) as u64, Ordering::Relaxed);
         let ahead = spans.len() > 1;
         if ahead {
             let ranges: Vec<(usize, usize)> = spans.iter().filter(|r| r.0.asked_ahead()).map(|r| (r.1, r.2)).collect();
