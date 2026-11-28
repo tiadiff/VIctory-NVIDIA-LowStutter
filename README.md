@@ -13,6 +13,19 @@ Tracked continuously on **`VIctory-NVIDIA v2026.11.27.8`** (`64d4931`). Every op
 
 ---
 
+## 6-Mode Launcher (`PLAY_FRAMEGEN.cmd`)
+
+Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`6`, plus `check`) to verify save backups (SHA-256), download NVIDIA DLSS once, tune CPU pools, and start the game in **6 preset configurations** (DLSS Frame Gen uses 2x on RTX 40 and 4x automatically on RTX 50):
+
+1. **Series X 1440p + DLSS Quality + Frame Gen** *(best balance / recommended — sharp 2560x1440 picture with 2x/4x Frame Gen and 20% VRAM headroom reserved for FG)*
+2. **Series X 1440p + DLSS Quality, no Frame Gen** *(slowest FPS, most stable — native rendered frames only, no active FG interpolation artifacts, lower active VRAM pressure and fewest timing glitches)*
+3. **Series S + DLSS Quality + Frame Gen** *(lightest VRAM usage, softer picture — 1280x720 internal render; good for 8–12 GB GPUs when 1440p stutters, though Series S has slightly more console-profile compromises than Series X)*
+4. **Series X 1440p + DLSS Performance + Frame Gen** *(faster Series X GPU rendering — keeps 1440p Series X stability while trading sharpness/shimmer for extra frame rate without aggressive priority overrides)*
+5. **EXTREME Series S: DLSS Performance + Frame Gen + big pools + High priority** *(fastest overall FPS, lowest sharpness & higher quirk/instability risk — 720p Series S + Performance DLSS + FG + Windows `High` process priority + heavier pools (`12` land / `4` pipeline workers on 24+ CPU threads), increasing upscaler/FG artifacts and background Windows/shader thread contention)*
+6. **EXTREME Series X: 1440p DLSS Performance + Frame Gen + big pools + High priority** *(fastest Series X mode, least stable / highest VRAM & crash risk — pushes 1440p Series X, 1.5–2 GB active FG overhead, `High` CPU priority, and big pools together, making VRAM exhaustion, frame-pacing hitches, or system freezes most likely on 8–12 GB GPUs or 32 GB RAM)*
+
+---
+
 ## Milestones & Implemented Progress
 
 ### Completed
