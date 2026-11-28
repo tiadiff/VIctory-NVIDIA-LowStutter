@@ -2,13 +2,13 @@
 
 [![Release](https://img.shields.io/github/v/release/tiadiff/VIctory-NVIDIA-LowStutter?label=release)](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/releases/latest)
 [![Fork CI](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/actions/workflows/fork-ci.yml/badge.svg)](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/actions/workflows/fork-ci.yml)<br>
-[![Upstream Base](https://img.shields.io/badge/upstream-VIctory--NVIDIA%20main%20(923e38c)-76b900)](https://github.com/trustno1-coder/VIctory-NVIDIA)
+[![Upstream Base](https://img.shields.io/badge/upstream-VIctory--NVIDIA%20v2026.11.28.03%20(d4b5d51)-76b900)](https://github.com/trustno1-coder/VIctory-NVIDIA)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64%20D3D12-0078d4)](#quick-start)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 Low-stutter, FPS-focused fork of [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) (built on [foxhound](https://github.com/readmet3xt-lab/foxhound) and [Marvisak/VIctory](https://github.com/Marvisak/VIctory)) — an open-source Xbox Series X|S (Scarlett / GDK) compatibility layer and GFX10-to-DXIL shader recompiler for Windows Direct3D 12, tuned for **NVIDIA RTX** GPUs (tested on RTX 4070 12 GB / 32 GB RAM) with **DLSS Super Resolution**, **DLSS Frame Generation (2x–6x)**, and **AMD FSR 3 Frame Generation (2x)** fallback.
 
-Tracked continuously on **`trustno1-coder/VIctory-NVIDIA`** (`923e38c`), preserving all fork-specific hot-path optimizations cleanly on top of upstream updates.
+Tracked continuously on **`trustno1-coder/VIctory-NVIDIA`** (`v2026.11.28.03` / `d4b5d51`, with automated 4-hour upstream sync), preserving all fork-specific hot-path optimizations cleanly on top of upstream updates.
 
 > **Asset policy:** This repository and its releases contain **no game files, game code, decrypted assets, or third-party vendor DLLs**. You must supply your own legally obtained console dump (`game_scarlett_master.exe` and its data, e.g. Xbox Series build v1.0.2.1). See [docs/asset-policy.md](docs/asset-policy.md).
 
@@ -16,10 +16,10 @@ Tracked continuously on **`trustno1-coder/VIctory-NVIDIA`** (`923e38c`), preserv
 
 ## 6-Mode Launcher (`PLAY_FRAMEGEN.cmd`)
 
-Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`6`, plus `check`) to verify save backups (SHA-256), download NVIDIA DLSS once, tune CPU pools, and start the game in **6 preset configurations** (DLSS Frame Gen uses 2x on RTX 40 and 4x automatically on RTX 50):
+Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`6`, plus `check`; use [`PLAY_FACES_FIX.cmd`](PLAY_FACES_FIX.cmd) to keep face-mesh relocation enabled) to verify save backups (SHA-256), download NVIDIA DLSS once, tune CPU pools (`VICTORY_INDIRECT_MERGE=1`, `6/4/4` worker caps on `< 24` logical CPUs, `12/8/8` on `24+`), and start the game in **6 preset configurations** (DLSS Frame Gen uses 2x on RTX 40 and 4x automatically on RTX 50):
 
 1. **Series X 1440p + DLSS Quality + Frame Gen**
-   > <sub>*(best balance / recommended — sharp 2560x1440 picture with 2x/4x Frame Gen and 20% VRAM headroom reserved for FG)*</sub>
+   > <sub>*(best balance / recommended — sharp 2560x1440 picture with 2x/4x Frame Gen and 12% global + 20% texture VRAM headroom reserved for FG)*</sub>
 2. **Series X 1440p + DLSS Quality, no Frame Gen**
    > <sub>*(slowest FPS, most stable — native rendered frames only, no active FG interpolation artifacts, lower active VRAM pressure and fewest timing glitches)*</sub>
 3. **Series S + DLSS Quality + Frame Gen**
@@ -27,17 +27,27 @@ Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`
 4. **Series X 1440p + DLSS Performance + Frame Gen**
    > <sub>*(faster Series X GPU rendering — keeps 1440p Series X stability while trading sharpness/shimmer for extra frame rate without aggressive priority overrides)*</sub>
 5. **EXTREME Series S: DLSS Performance + Frame Gen + big pools + High priority**
-   > <sub>*(fastest overall FPS, lowest sharpness & higher quirk/instability risk — 720p Series S + Performance DLSS + FG + Windows `High` process priority + heavier pools (`12` land / `4` pipeline workers on 24+ CPU threads), increasing upscaler/FG artifacts and background Windows/shader thread contention)*</sub>
+   > <sub>*(fastest overall FPS, lowest sharpness & higher quirk/instability risk — 720p Series S + Performance DLSS + FG + Windows `High` process priority + `VICTORY_LEVELS_ON_DEMAND=1` (saves 2–3 GB VRAM), `VICTORY_TEXTURE_STAGE_MS=12`, `VICTORY_TEXTURE_ROOM_PERCENT=62`, and heavier pools (`12` land / `4` pipeline workers on 24+ CPU threads), preventing DLSS `out of VRAM (39)` while trading upscaler/FG sharpness)*</sub>
 6. **EXTREME Series X: 1440p DLSS Performance + Frame Gen + big pools + High priority**
-   > <sub>*(fastest Series X mode, least stable / highest VRAM & crash risk — pushes 1440p Series X, 1.5–2 GB active FG overhead, `High` CPU priority, and big pools together, making VRAM exhaustion, frame-pacing hitches, or system freezes most likely on 8–12 GB GPUs or 32 GB RAM)*</sub>
+   > <sub>*(fastest Series X mode, highest VRAM pressure — pushes 1440p Series X + Performance DLSS + FG + Windows `High` priority + `VICTORY_LEVELS_ON_DEMAND=1`, `VICTORY_TEXTURE_STAGE_MS=12`, `VICTORY_TEXTURE_ROOM_PERCENT=62` (preventing DLSS `out of VRAM (39)` on 12 GB cards), and big pools (`12` land / `4` pipeline workers on 24+ CPU threads))*</sub>
 
 ---
 
 ## Milestones & Implemented Progress
 
+> **Latest Milestone (`v2026.11.28.03-tiadiff-rev` / `v1.0.2`):** **DLSS Frame Generation is now unblocked during 3D gameplay even with active in-world Bink videos**, paired with **12% global FG VRAM headroom** (`first_upload_decision`), **62% EXTREME texture pool capping + on-demand mip allocation** to prevent `out of VRAM (39)` on 12 GB GPUs, **zero-`Arc`-clone `nothing_new` host flush filtering** (cutting ~18k atomic refcount ops/frame), and **`< 24` logical CPU (`8C/16T`) worker tuning**.
+
 ### Completed
-- ✅ **Upstream-syncable architecture**
-  > <sub>*(synced directly with `trustno1-coder/VIctory-NVIDIA` (`923e38c`, +320 upstream commits) with every fork optimization reconciled cleanly)*</sub>
+- ✅ **DLSS Frame Generation unblocked with in-world Bink video (`crates/victory-gpu/src/streamline.rs`)**
+  > <sub>*(added `DLSS_LAST_FRAME` tracking in `evaluate()` so `take_movie_plane_at()` sees active 3D DLSS frames and ignores in-world/UI Bink signs/TVs that previously latched Frame Generation off, while still pausing FG for full-screen Bink cutscenes)*</sub>
+- ✅ **12% DLSS Frame Gen VRAM headroom & EXTREME memory guards (`crates/victory-gpu/src/resource.rs`, `scripts/play-gta6-framegen.ps1`)**
+  > <sub>*(reserved 12% of the GPU VRAM budget (`budget / 100 * 88`) in `first_upload_decision` whenever `VICTORY_FRAMEGEN=1` so Streamline/NGX stays clear of `out of VRAM (39)`, and armed EXTREME Modes 5 & 6 with `VICTORY_LEVELS_ON_DEMAND=1`, `VICTORY_TEXTURE_STAGE_MS=12`, and `VICTORY_TEXTURE_ROOM_PERCENT=62`)*</sub>
+- ✅ **Zero-`Arc`-clone `nothing_new` pre-filter in host refresh flush (`crates/victory-gpu/src/host.rs`)**
+  > <sub>*(removed the 256-span `FEW` threshold and moved `nothing_new` checks ahead of `Arc<Shadow>::clone`, `ask_ahead`, and `wide_each_from` in `Batch::flush` — eliminating redundant write-watch queries, thread-pool dispatch, cross-core `FLUSHES[2]` atomics, and ~18k `Arc` clone/drop ops/frame across ~85–89% unchanged spans)*</sub>
+- ✅ **`< 24` logical CPU worker tuning & `VICTORY_INDIRECT_MERGE=1` (`scripts/play-gta6-framegen.ps1`, `apps/victory/src/play.rs`)**
+  > <sub>*(enabled `VICTORY_INDIRECT_MERGE=1` alongside `VICTORY_PLACED_ORDER=1`, tuned `< 24` logical CPUs (`8C/16T` and smaller) in `PLAY_FRAMEGEN.cmd` to `6` thin / `4` pipeline / `4` dstorage workers so they never starve the single-threaded submitter, and kept `12 / 8 / 8` scaling on `24+` logical CPUs)*</sub>
+- ✅ **Upstream-syncable architecture (`d4b5d51` / `v2026.11.28.03`)**
+  > <sub>*(synced with `trustno1-coder/VIctory-NVIDIA` (`d4b5d51`, `v2026.11.28.03` + automated 4h `sync-upstream.yml`) with every fork optimization reconciled cleanly)*</sub>
 - ✅ **`u64` bitset dynamic descriptor allocator (`crates/victory-gpu/src/descriptor/host.rs`)**
   > <sub>*(replaced `Vec<bool>` byte-by-byte scanning in `HostHeap::dynamic` with `DynamicBits`: 32 KiB L1-resident for 262k slots, 64-slot word scans via `trailing_zeros` / `trailing_ones`, word-masked range set/clear and `count_ones()` release accounting)*</sub>
 - ✅ **Dense 16-bucket `HeapRanges` & trimmed `heap_buffer_pass` (`crates/victory-gpu/src/draw.rs`)**
@@ -48,14 +58,12 @@ Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`
   > <sub>*(reused a `thread_local!` scratch buffer in `relay_merge` to eliminate per-64-KiB `title.clone()` heap allocations, merged `send::take` dirty-range classification into a single pass alongside parallel copy task packing, and replaced the 2-element heap `Vec` in `refresh_front` with a stack `[u64; 2]`)*</sub>
 - ✅ **Console table-offset waterfall prover by shape (`crates/victory-shader/src/resource.rs`)**
   > <sub>*(unified `Tracer::waterfall_shape` fallback proving single-block `s_cbranch_execnz` read-only table-offset waterfalls directly from their SSA/machine shape across multi-entry headers and `tbuffer_load` / `image_get_lod` ops, cutting 4 group barriers per loop iteration on 32-lane NVIDIA GPUs)*</sub>
-- ✅ **Automatic 24+ thread worker-pool tuning in `victory.exe` & `PLAY_FRAMEGEN.cmd` (`apps/victory/src/play.rs`, `scripts/play-gta6-framegen.ps1`)**
-  > <sub>*(enables `VICTORY_PLACED_ORDER=1` on all CPUs and scales worker pools to `12 / 8 / 8` only on `24+` logical CPUs, keeping crate defaults (`8 / 6 / 4`) on `< 24` logical CPUs such as 8C/16T to prevent thread oversubscription during initial 3D streaming; `GTA6_NO_TUNE=1` disables, while F1 menu and `--set` always take precedence)*</sub>
 
 ### Next Targets
-- ⬜ **Profile live RTX 4070 12 GB / 32 GB RAM frame logs (`F3` / play logs)**
-  > <sub>*(rank remaining CPU submission vs GPU bottlenecks in real gameplay sessions)*</sub>
-- ⬜ **Investigate aggressive unmapped host-texture reclamation & VRAM budget gating**
-  > <sub>*(target 8–12 GB GPUs to avoid memory pressure during long play sessions)*</sub>
+- ⬜ **Verify sustained `0` `out-of-VRAM (39)` sessions on 8–12 GB GPUs after the 12% FG headroom patch**
+  > <sub>*(collect post-`v1.0.2` RTX 4070 12 GB / 32 GB RAM play logs across Mode 1, 4, 5, and 6)*</sub>
+- ⬜ **Profile remaining CPU submission vs GPU bottlenecks in real gameplay (`F3` / play logs)**
+  > <sub>*(evaluate CPU submission timing drops after `nothing_new` pre-filtering and `VICTORY_INDIRECT_MERGE=1`)*</sub>
 - ⬜ **Tackle remaining untranslated shaders in `victory-shader`**
   > <sub>*(resolve remaining Wave64-to-Wave32 lowering edge cases)*</sub>
 
@@ -67,19 +75,22 @@ Running an Xbox Series build through a translation layer is bound primarily by C
 
 | Area | File(s) | Bottleneck | Change |
 | --- | --- | --- | --- |
+| DLSS FG in-world Bink gate | `crates/victory-gpu/src/streamline.rs` | In-world/UI Bink signs and TVs kept the movie-plane gate latched during 3D gameplay, disabling DLSS Frame Generation (`0` frames shown). | Tracked `DLSS_LAST_FRAME` in `evaluate()`; `take_movie_plane_at()` lets frames within 2 presents of active DLSS SR bypass the Bink gate while keeping full-screen cutscenes gated. |
+| FG VRAM headroom & EXTREME budget | `crates/victory-gpu/src/resource.rs`, `scripts/play-gta6-framegen.ps1` | First-upload VRAM admission filled up to 100% of GPU budget, causing Streamline/NGX `out of VRAM (39)` and dropping DLSS + FG on 12 GB cards. | Reserved 12% VRAM headroom (`budget / 100 * 88`) in `first_upload_decision` when `VICTORY_FRAMEGEN=1`; EXTREME Modes 5 & 6 also enable `VICTORY_LEVELS_ON_DEMAND=1`, `VICTORY_TEXTURE_STAGE_MS=12`, and `VICTORY_TEXTURE_ROOM_PERCENT=62`. |
+| Host refresh flush pre-pass | `crates/victory-gpu/src/host.rs` | `Batch::flush` cloned/dropped `Arc<Shadow>` on every touched span (~85–89% unchanged) and skipped pre-filtering above `FEW = 256` spans. | Removed `FEW` and checked `slot.0.nothing_new(from, to - from)` before `Arc::clone`, `ask_ahead`, and `wide_each_from`, cutting write-watch queries, pool dispatch, and ~18k atomic `Arc` ops/frame. |
+| Built-in & preset CPU/indirect tuning | `apps/victory/src/play.rs`, `scripts/play-gta6-framegen.ps1` | Running `victory.exe` directly omitted 24+ logical CPU worker-pool scaling, while `< 24` logical CPUs (`8C/16T`) could oversubscribe the single-threaded submitter under default pools. | `play.rs` scales `12/8/8` only on `24+` logical CPUs (`< 24` keep `8/6/4`); `PLAY_FRAMEGEN.cmd` sets `VICTORY_INDIRECT_MERGE=1` and caps `< 24` logical CPUs at `6` thin / `4` pipeline / `4` dstorage workers (`GTA6_NO_TUNE=1` disables; F1 menu and `--set` always override). |
 | Dynamic descriptor allocator | `crates/victory-gpu/src/descriptor/host.rs` | `HostHeap::dynamic` scanned up to 262,144–1,048,576 `bool` bytes linearly under one `Mutex` shared across all `VICTORY_THIN` recording threads. | Packed `u64` bitset (`DynamicBits`, 32 KiB for 262k slots, L1-resident) with `trailing_zeros`/`trailing_ones` word scans, masked range updates, and `count_ones()` release accounting. |
 | Heap buffer-view sweep | `crates/victory-gpu/src/draw.rs` | `forget_part` and `clear` over a flat `index` table still walked tens or hundreds of thousands of empty slots on a ~737k-slot heap. | Packed active entries into 16 dense `slot % HEAP_ROUND` buckets (`O(bucket)` `forget_part` and `O(active)` `clear`, zero empty-slot scans in `ranges()`), plus diagnostic slot reporting on device removal. |
 | Slow graphics pipeline stalls | `crates/victory-gpu/src/pipeline/make.rs` | Non-screen graphics pipelines taking 1–5s on background workers hit the 500 ms per-frame wait budget repeatedly across consecutive frames. | Added `waited_out` tracking so a slow non-screen graphics pipeline waits at most once while its worker finishes compiling (`VICTORY_PIPELINE_WAIT_ONCE=0` restores previous behavior). Compute dispatches, screen passes, and bake passes retain full waits. |
 | Submission & landing allocations | `crates/victory-gpu/src/shadow.rs`, `host/send.rs`, `host.rs` | Per-piece `title.clone()` heap allocations in `relay_merge`, double filtering over up to 80k dirty ranges in `send::take`, and a 2-element `Vec` allocation in `refresh_front`. | Reused a `thread_local!` buffer in `relay_merge`, merged `send::take` range classification into a single pass, and replaced the `Vec` in `refresh_front` with a stack `[u64; 2]`. |
 | Wave32 waterfall loops | `crates/victory-shader/src/resource.rs` | Console first-lane table-offset waterfall loops with multiple entry edges or typed-buffer/LOD reads missed shape-based proving. | Extended `Tracer::waterfall_shape` to accept multi-predecessor loop headers where every entry edge initializes `T` from `EXEC` and read-only `tbuffer_load` / `image_get_lod` accesses. |
-| Built-in launcher CPU scaling | `apps/victory/src/play.rs`, `scripts/play-gta6-framegen.ps1` | Running `victory.exe` directly omitted 24+ logical CPU worker-pool tuning, while scaling `12/8/6` (26 workers) onto 8C/16T CPUs caused initial 3D streaming oversubscription alongside `VICTORY_HELPER_PRIORITY=1`. | Scales `VICTORY_THIN_THREADS=12`, `VICTORY_UNDER_THREADS=8`, `VICTORY_LAND_THREADS=8` only on `24+` logical CPUs while keeping crate defaults (`8/6/4`) on `< 24` logical CPUs (`GTA6_NO_TUNE=1` disables; F1 menu and `--set` always override). |
 
-### Inherited from Latest Upstream `VIctory-NVIDIA`
+### Inherited from Latest Upstream `VIctory-NVIDIA` (`v2026.11.28.03` / `d4b5d51`)
 
 - **Memory stack enabled by default** (`VICTORY_SLOT_EVICT`, `VICTORY_ALLOCATOR_TRIM`, `VICTORY_BUDGET_PACK`), pooled `shadow::exact()` buffers with GPU quarantine, and VRAM-scaled texture pass budgets for 8–12 GB cards.
 - **Native DLSS Super Resolution & DLSS Frame Generation (2x–6x)** via NVIDIA Streamline (`--framegen-ready` / `-FrameGenReady` for on-demand F1 switching), **AMD FSR 3 Frame Generation (2x)** fallback, and optional **MFG Unlocker** support in F1 for RTX 20/30 cards.
-- **F1 settings menu & F3 live stats overlay**: Series S internal render resolutions down to `540p` and `360p` (DLSS Ultra Performance), built-in **Mouse & Keyboard** toggle and key bindings, **Save Export / Import** sharing, and persistent restart options.
-- **Stall-free GPU & CPU improvements**: parallel `send::take` upload task packing, AVX2 page comparisons, per-draw zero-alloc & TLS COM fast paths, synchronous compute-pipeline waits (`VICTORY_PIPELINE_COMPUTE_WAIT`), dual-CCD V-Cache core placement, face-relocation Wave32 fixes, and NaN colour scrubbing.
+- **F1 settings menu & F3 live stats overlay**: Series S internal render resolutions down to `540p` and `360p` (DLSS Ultra Performance), built-in **Mouse & Keyboard** toggle (`bindings.ini`) and F1 cursor release, **Save Export / Import** sharing, and persistent restart options.
+- **Stall-free GPU & CPU improvements**: `PLAY_FACES_FIX.cmd` toggle for face-mesh relocation, `VICTORY_INDIRECT_MERGE`, parallel `send::take` upload task packing, AVX2 page comparisons, per-draw zero-alloc & TLS COM fast paths, synchronous compute-pipeline waits (`VICTORY_PIPELINE_COMPUTE_WAIT`), dual-CCD V-Cache core placement, face-relocation Wave32 fixes, and NaN colour scrubbing.
 - Working tiled **water lighting** on 32-lane GPUs, **DualShock 4 / DualSense** direct HID support, and automatic Windows 10 D3D12 Agility SDK setup.
 
 ---
@@ -139,7 +150,7 @@ Before judging frame pacing in gameplay, apply these four steps once:
 ## Troubleshooting & FAQ
 
 - **Severe stuttering or 1–5s freezes during the first run:** Run `victory.exe shaders "<dump>\shaders.rpf"` offline first, set NVIDIA **Shader Cache Size** to **Unlimited**, and let the first launch complete its automatic warm-up restart when Frame Generation is enabled.
-- **Low FPS or VRAM exhaustion on 8–12 GB RTX cards (e.g. RTX 4070 / RTX 3060 / RTX 4060):** Start with Series S (`PLAY_FRAMEGEN.cmd 3`) or Series X 1440p + DLSS Performance (`PLAY_FRAMEGEN.cmd 4`), keep `VICTORY_TEXTURE_ROOM_PERCENT=80` when Frame Generation is enabled, and consult [docs/windows-memory.md](docs/windows-memory.md).
+- **Low FPS or VRAM exhaustion (`out of VRAM (39)`) on 8–12 GB RTX cards (e.g. RTX 4070 / RTX 3060 / RTX 4060):** Start with Series S (`PLAY_FRAMEGEN.cmd 3`), Series X 1440p + DLSS Performance (`PLAY_FRAMEGEN.cmd 4`), or EXTREME Modes `5`/`6` (which enable `VICTORY_LEVELS_ON_DEMAND=1`, `VICTORY_TEXTURE_STAGE_MS=12`, and `VICTORY_TEXTURE_ROOM_PERCENT=62`). `first_upload_decision` also automatically reserves 12% of the VRAM budget whenever `VICTORY_FRAMEGEN=1` (keep `VICTORY_TEXTURE_ROOM_PERCENT` at `80` or `62` under FG), and consult [docs/windows-memory.md](docs/windows-memory.md).
 - **Black screen or `0x887E0003` on Windows 10:** Windows 10's inbox D3D12 stops at Shader Model 6.5. Run `victory.exe get-d3d12` (or accept the first-launch prompt) to place Microsoft's D3D12 Agility SDK (`D3D12\D3D12Core.dll`) next to `victory.exe`.
 - **How to pull new upstream `VIctory-NVIDIA` updates:**
   ```powershell
@@ -183,6 +194,15 @@ Recorded from `%LOCALAPPDATA%\victory\logs\` on Windows 11 with **Series X 1440p
 | Descriptor heap sweep / heap-sync wait median | **`0.20 ms`** sweep / **`0.07 ms`** sync wait |
 | Device losses / crashes | **0** |
 
+### In-World Bink Gate & Host Flush Verification (RTX 4070 12 GB / Windows 11)
+Diagnostic comparison across `%LOCALAPPDATA%\victory\logs\` before and after the `DLSS_LAST_FRAME` in-world Bink gate fix:
+
+| Check | Before (`234822`) | After (`000708`, pre-12% VRAM patch) |
+| --- | --- | --- |
+| In-world Bink sign uploads | `287` plane uploads (`275` Bink signs) | `151` plane uploads (`151` Bink signs) |
+| DLSS Frame Gen presents held off by Bink | Held off (`0` frames shown across `3,408` off presents) | **`0` presents held off**, `23` presents on -> **`46` frames shown** (exact 2x in active 3D window; `378` on / `748` shown total before VRAM limit) |
+| Unchanged spans in `Batch::flush` | — | **`7,824 / 8,911`** (~`87.8%` `nothing_new`), directly motivating the zero-`Arc`-clone pre-filter and `12%` FG VRAM headroom cap (`resource.rs`, `host.rs`) |
+
 Have RTX 20/30/40/50 numbers to share? Open a [Benchmark Report](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/issues/new?template=benchmark_report.yml) or post in [Discussions](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/discussions).
 
 ---
@@ -196,6 +216,9 @@ cargo test --release --locked -p victory-gpu --lib descriptor::host::
 cargo test --release --locked -p victory-gpu --lib draw::
 cargo test --release --locked -p victory-gpu --lib pipeline::make::
 cargo test --release --locked -p victory-gpu --lib shadow::
+cargo test --release --locked -p victory-gpu --lib streamline::
+cargo test --release --locked -p victory-gpu --lib resource::
+cargo test --release --locked -p victory-gpu --lib host::
 cargo test --release --locked -p victory --bin victory
 cargo xtask policy
 ```
