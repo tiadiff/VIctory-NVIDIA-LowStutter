@@ -1,6 +1,7 @@
 # VIctory-NVIDIA-LowStutter
 
 [![Release](https://img.shields.io/github/v/release/tiadiff/VIctory-NVIDIA-LowStutter?label=release)](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/releases/latest)
+[![Fork CI](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/actions/workflows/fork-ci.yml/badge.svg)](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/actions/workflows/fork-ci.yml)
 [![Upstream Base](https://img.shields.io/badge/upstream-VIctory--NVIDIA%20v2026.11.27.8-76b900)](https://github.com/trustno1-coder/VIctory-NVIDIA)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64%20D3D12-0078d4)](#quick-start)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
@@ -160,6 +161,31 @@ Before judging frame pacing in gameplay, apply these four steps once:
 | `GTA6_NO_TUNE` | unset | Set to `1` to disable automatic 16/24+ logical CPU worker-pool tuning inside `victory.exe` (`play.rs`). |
 
 All upstream switches (see [docs/README-foxhound.md](docs/README-foxhound.md) and [docs/findings.md](docs/findings.md)) remain supported unchanged.
+
+---
+
+## Measured Benchmarks & Telemetry
+
+### Microbenchmark (`HeapRanges` Span Aggregation)
+Measured with `cargo test --release --locked -p victory-gpu --lib draw::heap_range_tests::spans_of_a_pass -- --ignored --nocapture` (72,000 active views spread across a 720,000-slot sparse heap):
+
+| Implementation | Time per Pass | Speedup |
+| --- | --- | --- |
+| Sparse table scan (upstream baseline) | `1.23 ms` | 1.0x |
+| Dense 16-bucket `HeapRanges` (`LowStutter`) | `0.41 ms` | **3.0x** |
+
+### Live Play-Log Telemetry (RTX 4070 12 GB / i7-11700K / 32 GB RAM)
+Recorded from `%LOCALAPPDATA%\victory\logs\` on Windows 11 with **Series X 1440p + DLSS Performance + 2x DLSS Frame Generation** (`VICTORY_TEXTURE_ROOM_PERCENT=80`, 2,641 active DLSS gameplay presents):
+
+| Metric | Observed Result |
+| --- | --- |
+| DLSS Frame Generation output | **2,641 active presents -> 5,282 frames shown** (exact 2.0x) |
+| Settled heavy gameplay (`4,000+` draws/frame) | **23.6–26.0 rendered FPS** (~47–52 FPS shown with 2x FG; `39–42 ms/frame`) |
+| All 35 heavy windows (incl. PSO compiles, up to `7,437` draws/frame) | **17.5 rendered FPS** median |
+| Descriptor heap sweep / heap-sync wait median | **`0.20 ms`** sweep / **`0.07 ms`** sync wait |
+| Device losses / crashes | **0** |
+
+Have RTX 20/30/40/50 numbers to share? Open a [Benchmark Report](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/issues/new?template=benchmark_report.yml) or post in [Discussions](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/discussions).
 
 ---
 
