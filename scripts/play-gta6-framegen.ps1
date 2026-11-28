@@ -123,9 +123,11 @@ $ErrorActionPreference = 'Continue'
 $cpus = [Environment]::ProcessorCount
 $more = @{ VICTORY_PLACED_ORDER = '1'; VICTORY_INDIRECT_MERGE = '1' }
 if ($Mode -in @('5', '6')) {
-    # Save 2-3 GB of VRAM (allocates only mip levels the title actually holds) and cap per-pass staging stall.
+    # Save 2-3 GB of VRAM (allocates only mip levels the title actually holds), cap per-pass staging stall,
+    # and keep texture pool at 62% of VRAM budget so DLSS + Frame Gen never hit out-of-VRAM (39) on 12 GB cards.
     $more.VICTORY_LEVELS_ON_DEMAND = '1'
     $more.VICTORY_TEXTURE_STAGE_MS = '12'
+    $more.VICTORY_TEXTURE_ROOM_PERCENT = '62'
 }
 if ($cpus -ge 24) {
     $more.VICTORY_THIN_THREADS = '12'; $more.VICTORY_UNDER_THREADS = '8'; $more.VICTORY_LAND_THREADS = '8'
