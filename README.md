@@ -48,10 +48,10 @@ Launch via [`PLAY_FRAMEGEN.cmd`](PLAY_FRAMEGEN.cmd) (or `PLAY_FRAMEGEN.cmd 1`..`
   > <sub>*(reused a `thread_local!` scratch buffer in `relay_merge` to eliminate per-64-KiB `title.clone()` heap allocations, merged `send::take` dirty-range classification into a single pass over up to 80k runs/frame, and replaced the 2-element heap `Vec` in `refresh_front` with a stack `[u64; 2]`)*</sub>
 - ✅ **Console table-offset waterfall prover by shape (`crates/victory-shader/src/resource.rs`)**
   > <sub>*(added `Tracer::waterfall_shape` fallback to prove single-block `s_cbranch_execnz` read-only table-offset waterfalls directly from their SSA/machine shape where `Structured` cannot track outer `EXEC` masks, lowering them to single-pass `NonUniformResourceIndex` accesses and cutting 4 group barriers per loop iteration on 32-lane NVIDIA GPUs; verified with 38/38 `resource::tests` and 6/6 hardware/WARP `waterfall_tests`)*</sub>
-- ✅ **Automatic 16/24+ thread worker-pool tuning in `victory.exe` (`apps/victory/src/play.rs`)**
-  > <sub>*(built-in launcher now auto-configures `VICTORY_PLACED_ORDER=1`, `VICTORY_THIN_THREADS=12`, `VICTORY_UNDER_THREADS=8`, and `VICTORY_LAND_THREADS=6/8` by logical CPU count; `GTA6_NO_TUNE=1` disables, while F1 menu and `--set` always take precedence)*</sub>
-- ✅ **Clean-room verification & v1.0.0 Release**
-  > <sub>*(all unit and GPU tests green (`victory-shader`, `victory-gpu`, `victory`), `cargo xtask policy` green (`290 files ok`), and Windows x64 `v1.0.0.zip` published with SHA-256 checksums)*</sub>
+- ✅ **Automatic 24+ thread worker-pool tuning in `victory.exe` & `PLAY_FRAMEGEN.cmd` (`apps/victory/src/play.rs`, `scripts/play-gta6-framegen.ps1`)**
+  > <sub>*(enables `VICTORY_PLACED_ORDER=1` on all CPUs and scales worker pools to `12 / 8 / 8` only on `24+` logical CPUs, keeping crate defaults (`8 / 6 / 4`) on `< 24` logical CPUs such as 8C/16T to prevent thread oversubscription during initial 3D streaming; `GTA6_NO_TUNE=1` disables, while F1 menu and `--set` always take precedence)*</sub>
+- ✅ **Clean-room verification & `v1.0.1` Release**
+  > <sub>*(all unit and GPU tests green (`victory-shader`, `victory-gpu`, `victory`), `cargo xtask policy` green, and Windows x64 `v1.0.1.zip` published with SHA-256 checksums)*</sub>
 
 ### Next Targets
 - ⬜ **Profile live RTX 4070 12 GB / 32 GB RAM frame logs (`F3` / play logs)**
@@ -74,7 +74,7 @@ Running an Xbox Series build through a translation layer is bound primarily by C
 | Slow pipeline stalls | `crates/victory-gpu/src/pipeline/make.rs` | Non-screen pipelines taking 1–5s on background workers hit the 500 ms per-frame wait budget repeatedly across consecutive frames. | Added `waited_out` tracking so a slow non-screen pipeline waits at most once while its worker finishes compiling (`VICTORY_PIPELINE_WAIT_ONCE=0` restores previous behavior). Screen and bake passes retain their full budget. |
 | Submission & landing allocations | `crates/victory-gpu/src/shadow.rs`, `host/send.rs`, `host.rs` | Per-piece `title.clone()` heap allocations in `relay_merge`, double filtering over up to 80k dirty ranges in `send::take`, and a 2-element `Vec` allocation in `refresh_front`. | Reused a `thread_local!` buffer in `relay_merge`, merged `send::take` into a single pass, and replaced the `Vec` in `refresh_front` with a stack `[u64; 2]`. |
 | Wave32 waterfall loops | `crates/victory-shader/src/resource.rs` | Console first-lane table-offset waterfall loops unproven by `Structured` fell back to emulated Wave64 loops with 4 group barriers per iteration on 32-lane NVIDIA hardware. | Added `Tracer::waterfall_shape` fallback proving single-block `s_cbranch_execnz` read-only table-offset waterfalls directly by SSA/machine shape, lowering them to single-pass `NonUniformResourceIndex` accesses. |
-| Built-in launcher CPU scaling | `apps/victory/src/play.rs` | Running `victory.exe` directly omitted the 16/24+ logical CPU worker pool tuning used by `PLAY_FRAMEGEN.cmd`. | Auto-configures `VICTORY_PLACED_ORDER=1`, `VICTORY_THIN_THREADS=12`, `VICTORY_UNDER_THREADS=8`, and `VICTORY_LAND_THREADS=6/8` on 16+/24+ thread CPUs (`GTA6_NO_TUNE=1` disables; F1 menu and `--set` always override). |
+| Built-in launcher CPU scaling | `apps/victory/src/play.rs`, `scripts/play-gta6-framegen.ps1` | Running `victory.exe` directly omitted `VICTORY_PLACED_ORDER=1` and 24+ logical CPU worker-pool tuning, while scaling `12/8/6` (26 workers) onto 8C/16T CPUs caused initial 3D streaming oversubscription alongside `VICTORY_HELPER_PRIORITY=1`. | Enables `VICTORY_PLACED_ORDER=1` on all CPUs and scales `VICTORY_THIN_THREADS=12`, `VICTORY_UNDER_THREADS=8`, `VICTORY_LAND_THREADS=8` only on `24+` logical CPUs, keeping crate defaults (`8/6/4`) on `< 24` logical CPUs such as 8C/16T (`GTA6_NO_TUNE=1` disables; F1 menu and `--set` always override). |
 
 ### Inherited from Upstream `VIctory-NVIDIA v2026.11.27.8`
 
@@ -88,9 +88,9 @@ Running an Xbox Series build through a translation layer is bound primarily by C
 
 ## Quick Start
 
-### Option A: Prebuilt Release (`v1.0.0`)
+### Option A: Prebuilt Release (`v1.0.1`)
 
-1. Download `v1.0.0.zip` from [Releases](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/releases).
+1. Download `v1.0.1.zip` from [Releases](https://github.com/tiadiff/VIctory-NVIDIA-LowStutter/releases).
 2. Extract `victory.exe` next to your dump's `game_scarlett_master.exe` (or keep it in its extracted folder and launch via `PLAY_FRAMEGEN.cmd` / `Play-VIctory.cmd`).
 3. Double-click `victory.exe`. On first launch it asks once to download official NVIDIA Streamline DLSS DLLs (~70 MB from `NVIDIA-RTX/Streamline`), or AMD FidelityFX DLLs if using FSR 3. On Windows 10 it also offers to fetch Microsoft's D3D12 Agility SDK (`D3D12Core.dll`) for Shader Model 6.6 support.
 
@@ -158,7 +158,7 @@ Before judging frame pacing in gameplay, apply these four steps once:
 | Switch | Default | Effect |
 | --- | --- | --- |
 | `VICTORY_PIPELINE_WAIT_ONCE` | `1` | Non-screen pipelines that time out waiting once finish asynchronously instead of repeating per-frame 500 ms stalls (`0` reverts to waiting every frame). |
-| `GTA6_NO_TUNE` | unset | Set to `1` to disable automatic 16/24+ logical CPU worker-pool tuning inside `victory.exe` (`play.rs`). |
+| `GTA6_NO_TUNE` | unset | Set to `1` to disable automatic `VICTORY_PLACED_ORDER=1` and 24+ logical CPU worker-pool tuning inside `victory.exe` (`play.rs`) and `scripts/play-gta6-framegen.ps1`. |
 
 All upstream switches (see [docs/README-foxhound.md](docs/README-foxhound.md) and [docs/findings.md](docs/findings.md)) remain supported unchanged.
 
