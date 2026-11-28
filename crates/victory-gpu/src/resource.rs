@@ -2099,7 +2099,17 @@ fn first_upload_decision(
     // under the budget. `counted` is kept for diagnostics and the line, not
     // charged twice.
     let new_card_bytes = reserve.saturating_sub(free_blocks);
-    if new_card_bytes > 0 && used.saturating_add(new_card_bytes) >= budget {
+    // When DLSS Frame Generation is enabled, keep 12% of the VRAM budget free
+    // so Streamline/NGX never hits `out of VRAM (39)` and disables DLSS + FG.
+    let hard_budget = {
+        static FG_RESERVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *FG_RESERVE.get_or_init(|| std::env::var_os("VICTORY_FRAMEGEN").is_some_and(|v| v == "1")) {
+            budget / 100 * 88
+        } else {
+            budget
+        }
+    };
+    if new_card_bytes > 0 && used.saturating_add(new_card_bytes) >= hard_budget {
         return FirstUpload::WholeCard;
     }
     FirstUpload::Allow
