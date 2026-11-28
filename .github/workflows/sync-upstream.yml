@@ -3,8 +3,8 @@ name: Sync Upstream
 on:
   workflow_dispatch:
   schedule:
-    # Run daily at 06:00 UTC to keep main aligned with trustno1-coder/VIctory-NVIDIA
-    - cron: "0 6 * * *"
+    # Run every 4 hours (UTC) to keep main aligned with trustno1-coder/VIctory-NVIDIA
+    - cron: "0 */4 * * *"
 
 permissions:
   contents: write
