@@ -356,6 +356,11 @@ fn feature_levels(data: *mut c_void) -> HRESULT {
 /// methods can be written.
 /// shortcut: not implemented. Answering `S_OK` here without making the
 /// pipeline would hand the title whatever its stack held as an object.
+///
+/// slot 0x218: `ID3D12Device::CreateShaderCacheSupportedPipeline`. The description
+/// contains Vulkan/D3D12 pipeline creation parameters (shader stage count, shader
+/// descriptors, root signature, etc.). Each call logs the description bytes for
+/// reverse-engineering; currently we return E_NOTIMPL and set `out` to null.
 extern "system" fn unknown_pipeline<const SLOT: usize>(
     _: This,
     desc: *const u8,
