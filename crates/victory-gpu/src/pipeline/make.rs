@@ -1013,6 +1013,10 @@ fn wait(p: &Pending, frame: u64) {
         return;
     }
     let budget = if screen { screen_budget() } else { wait_budget() };
+    wait_with_budget(p, frame, screen, budget);
+}
+
+fn wait_with_budget(p: &Pending, frame: u64, screen: bool, budget: Duration) {
     let room = held_room();
     if budget.is_zero() || room.is_some_and(|r| r.is_zero()) {
         return;
