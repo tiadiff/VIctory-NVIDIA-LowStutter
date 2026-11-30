@@ -39,7 +39,9 @@ def build_section(upstream_ref: str, new_count: int, max_entries: int) -> str:
         (
             f"> Ultimo sync automatico: **{now_utc}** · "
             f"Upstream `main` @ [`{upstream_sha}`]({UPSTREAM_URL}/commit/{upstream_sha}) "
-            f"(+{new_count} nuovi commit)"
+            f"(+{new_count} nuovi commit)\n"
+            "> \n"
+            "> _Elenco generato dal sync job verificato: include esclusivamente i merge dalla repository ufficiale effettivamente adottati e integrati in questa repo._"
         ),
         "",
     ]

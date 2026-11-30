@@ -405,7 +405,9 @@ Licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE) and [docs/asset-poli
 
 ## Upstream Changelog ([trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA))
 
-> Ultimo sync automatico: **2026-11-30 11:08 UTC** · Upstream `main` @ [`41adb551`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/41adb551) (+0 nuovi commit)
+> Ultimo sync automatico: **2026-11-30 11:13 UTC** · Upstream `main` @ [`41adb551`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/41adb551) (+0 nuovi commit)
+> 
+> _Elenco generato dal sync job verificato: include esclusivamente i merge dalla repository ufficiale effettivamente adottati e integrati in questa repo._
 
 - [`41adb551`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/41adb551) *(2026-11-29)* — Diagnostics build compiles again: the windows-cut line's MB helper, and timing() shadowed in submit
 - [`d052b34d`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/d052b34d) *(2026-11-29)* — Merge pull request #2607 from nidea1/fix/remap-queue-cursor-and-compaction
