@@ -23,6 +23,11 @@ Observed in-game 3D gameplay FPS milestones (excluding ~73–77 FPS menus/loadin
 - ✅ **46 FPS shown (`23` rendered FPS x2 DLSS FG) with active in-world Bink:** Restored 2x Frame Generation output (`21.9–23.2` rendered FPS -> `40–46` FPS shown) where Bink previously dropped output to `10.2–12.9` rendered FPS / `0` generated FPS.
 - ⬜ **60+ FPS shown (`30+` rendered FPS x2 DLSS FG) sustained in heavy 1440p 3D gameplay**
 
+Prompts follow the F1 settings only, nothing is detected: Xbox button prompts
+by default, keyboard keys when CONTROLS is KEYBOARD or MOUSE AND KEYBOARD is on.
+Animated hold prompts keep their original icons. A custom mouse-and-keyboard
+bindings file keeps the gamepad pictures.
+
 ---
 
 ## 6-Mode Launcher (`PLAY_FRAMEGEN.cmd`)
@@ -218,7 +223,149 @@ Have RTX 20/30/40/50 numbers to share? Open a [Benchmark Report](https://github.
 
 ---
 
+<<<<<<< HEAD
 ## Verification & Tests
+=======
+- **Memory compares moved to the card**: 11 to about 22 frames a second on the
+  base of the time.
+- **Settings measured, not guessed**: one switch at a time, on the same scene,
+  run after run.
+- **The base itself chosen by measurement**: the same rooms went from 15-17
+  frames a second to 26-30, at a higher resolution.
+- **The 30 frames a second were the title's own frame interval**, not the
+  layer's limit: found, and lifted.
+
+**Picture and frames**
+
+- **DLSS in place of the title's upscaler**, with its model and mode to choose.
+- **DLSS frame generation with up to six frames shown for each one rendered**,
+  switched and changed while playing, without a restart, once it was on at the
+  start or made ready with `-FrameGenReady` (foxhound's is 2x, set at the start). By Streamline's own count it shows exactly 2, 4 and 6.
+- **Why frame generation showed nothing on a full 12 GB card**, found and
+  fixed: the card's memory is now shared out so that it has room.
+- **The frame rate at the top left of the picture**: frames rendered a second
+  and, with frame generation, frames shown (`FPS: 28.4  FG: 170.4`).
+
+**Playing it**
+
+- **The F1 settings menu**, in every build: DLSS, frame generation, frame rate
+  cap, console profile, picture size, the light estimates and the main speed
+  switches, saved to `victory-settings.txt` and applied at the next start
+  ("SAVE AND RESTART NOW" does that for you, "SAVE AND CLOSE GAME" saves and
+  closes the game; lines marked LIVE change at once).
+- **The F3 stats panel**, in every build: frame rate and frame time, frames
+  shown with frame generation, draws, how busy the GPU and the submitting
+  thread are, copies, RAM and VRAM. The menu switches it too.
+- **Open water without dark blocks.** Two of the title's water light programs
+  run on 32-lane cards only in a form that left whole tiles of the sea dark
+  (around boats, along shores, under bridges) and cost about 15 ms of the
+  card a frame. They are left out there: no blocks and 30 fps instead of 25
+  on the first boat ride (RTX 5070), with water that is darker and bluer.
+  WATER LIGHT in the menu (`VICTORY_WATER_LIGHT=1`) runs them again.
+  `--set VICTORY_WATER_VOLUME_PORTALS=1` separately enables an experimental
+  lowering for the volume-portals compute shader on 32-lane hosts. An explicit
+  `VICTORY_WAVE_WIDE` setting takes precedence.
+- **The screen stays on with a pad in hand.** The title's pad input arrives
+  through GameInput's synthetic pad, which the system's activity timer never
+  counts, so Windows turned the picture off mid-session on its display
+  timeout. A display and sleep request is now held for the whole run
+  (`VICTORY_KEEP_AWAKE=0` leaves the power plan alone).
+- **One command to play**: the launcher builds the layer the first time and
+  applies what the menu saved.
+- **`Get-NVIDIA-DLSS.cmd`**: the eight NVIDIA files that are loaded, about
+  70 MB, taken out of NVIDIA's 263 MB release without downloading the rest.
+  NVIDIA's licence does not let a repository carry them, so they come from
+  NVIDIA.
+
+**Tested, not assumed**
+
+- Every pull request sent here was read line by line and, where it touched the
+  game, built and run on this card before it was merged: ten so far.
+
+Where each of these is today: this fork's own code in this tree is the F1
+menu, the stats panel in every build, the water light switch, frame
+generation from 2x to 6x with its live switching and memory handling, the
+lifted frame rate cap, the frame rate line, the launcher and the NVIDIA file
+fetcher. The foxhound line carries the descriptor slots, the
+compares on the card, the interface plane and the face network in its own
+form. The black-blob scrub, the graphics card picker and the ray-tracing
+builder path are in this repository's history, and come over as this base
+turns out to need them.
+
+### The base since 2026-11-26: foxhound
+
+On 2026-11-26 this fork moved onto
+[readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound)
+(`02fc18a`, GPL-3.0-or-later). On the same PC it ran the same rooms at close to
+twice the frame rate of what this fork had, at a higher resolution, so its
+tree is now this one's, with its history kept, and this fork's own additions
+are on top. What foxhound is and how it got there is in its own README, kept as
+[docs/README-foxhound.md](docs/README-foxhound.md); its measurements are in
+[docs/findings.md](docs/findings.md).
+
+What foxhound brings:
+
+- the Series X profile at a native 2560x1440;
+- DLSS Super Resolution and DLSS Frame Generation through NVIDIA Streamline,
+  loaded when the game runs (nothing of NVIDIA's is needed to build);
+- an estimate of indirect light and of reflections in place of the title's ray
+  tracing, and fewer stalls at scene cuts.
+
+What this fork has on top of it is under
+[What this fork brings](#what-this-fork-brings) above.
+
+## Where it stands
+
+Tested on one PC: Windows 11, Ryzen 7 9800X3D, 64 GB RAM, **GeForce RTX 5070
+12 GB**; the title's Xbox Series build v1.0.2.1, Series X profile, 2560x1440
+output, DLSS Quality. Frame rates are the layer's own count, in the opening
+rooms.
+
+| | |
+|---|---|
+| Opening rooms | mostly 26-30 frames a second rendered (33-38 ms a frame) |
+| Frame generation | 2x to 6x on top of that: by Streamline's own count, exactly 2, 4 and 6 frames shown for each one rendered |
+| Device losses, crashes | none in the measured runs |
+| Before this base (Series S, 720p to 1080p by DLSS) | 15-17 frames a second in the same rooms |
+
+foxhound's own measurements, on an RTX 4070 SUPER, are in its README.
+
+What is known to be wrong:
+
+- **No ray tracing.** The title's own is off (`VICTORY_BVH_BUILDER=1`, or the
+  menu's RAY TRACING, turns it on: slow and with a broken picture on this
+  base). An estimate stands in for indirect light and reflections.
+- **Frame generation needs room in the card's memory.** The layer fills the
+  card with textures up to its budget; with frame generation on from the start
+  the launcher holds a fifth of the budget back (a little less while it is only
+  ready), so a few more textures can come late. Switched on from the menu on a
+  full 12 GB card it can still say that memory is past the budget; it then
+  runs, perhaps unevenly.
+- **Frames are only generated while the game's window has the focus**, and
+  about a second passes after a change before they come.
+- **The first run of every new build stutters** while the driver compiles
+  pipelines (foxhound's README, *Warming up*, says how to make them ahead).
+- "SAVE AND RESTART NOW" can leave the old game's process behind without a
+  window; it goes when the PC restarts.
+- What foxhound lists as wrong (the heat-haze pass left out, hitches in
+  cutscenes) applies here too.
+
+## How to run it
+
+You need Windows 10 or 11 (x64), a CPU with AVX2, 32 GB of RAM or more, an
+SSD, an NVIDIA GeForce RTX card with a recent driver (RTX 40 or later for frame
+generation, with hardware-accelerated GPU scheduling on; more than 2x needs an
+RTX 50), [Rust](https://rustup.rs) (the toolchain is pinned), the Visual Studio
+Build Tools with "Desktop development with C++", and **your own dump** of the
+title's Xbox Series build v1.0.2.1 (the folder with
+`game_scarlett_master.exe`).
+
+The translated shaders need a D3D12 runtime and GPU driver that support Shader
+Model 6.6 with directly indexed descriptor heaps. Parts of the world drawn with
+mesh shaders also require GPU support (`D3D12_OPTIONS7`). GeForce RTX 20 series
+and later have this feature. GeForce GTX 10 series cards lack it even with the
+Agility SDK installed.
+>>>>>>> upstream/main
 
 ```powershell
 cargo test --release --locked -p victory-shader --lib resource::tests
