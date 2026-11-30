@@ -17,7 +17,8 @@ def git(*args: str) -> str:
 
 
 def build_section(upstream_ref: str, new_count: int, max_entries: int) -> str:
-    upstream_sha = git("rev-parse", "--short", upstream_ref)
+    merged_ref = git("merge-base", "HEAD", upstream_ref)
+    upstream_sha = git("rev-parse", "--short", merged_ref)
     now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     raw_log = git(
         "log",
@@ -26,7 +27,7 @@ def build_section(upstream_ref: str, new_count: int, max_entries: int) -> str:
         "--no-color",
         "--date=short",
         "--format=%h\t%ad\t%s",
-        upstream_ref,
+        merged_ref,
     )
 
     lines = [
