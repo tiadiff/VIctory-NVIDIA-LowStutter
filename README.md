@@ -399,3 +399,38 @@ Built on top of the work of the VIctory community:
 - Community forks and contributors whose fixes and research fed upstream: `fxceless/victory-fork`, `codec-d/cool_fox`, `DexNom/VIctory`, `Belobug/VIctory-Belobug-AMD`, `avatarmanz/VIctory-7900XTX`, `DueTonight`, `mikan123pro`, and PR authors across `VIctory` / `VIctory-NVIDIA`.
 
 Licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE) and [docs/asset-policy.md](docs/asset-policy.md).
+
+<!-- UPSTREAM_CHANGELOG_START -->
+---
+
+## Upstream Changelog ([trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA))
+
+> Ultimo sync automatico: **2026-11-30 11:08 UTC** · Upstream `main` @ [`41adb551`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/41adb551) (+0 nuovi commit)
+
+- [`41adb551`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/41adb551) *(2026-11-29)* — Diagnostics build compiles again: the windows-cut line's MB helper, and timing() shadowed in submit
+- [`d052b34d`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/d052b34d) *(2026-11-29)* — Merge pull request #2607 from nidea1/fix/remap-queue-cursor-and-compaction
+- [`6511915c`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/6511915c) *(2026-11-29)* — Merge pull request #2116 from OGShotz/small-copy-zen2
+- [`c267dc88`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/c267dc88) *(2026-11-29)* — Merge pull request #2509 from wrq2007/perf/parallel-small-host-copies
+- [`1ae4ca89`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/1ae4ca89) *(2026-11-29)* — Merge pull request #2530 from qlfu/pr/perf-shadow-refresh-hotpath
+- [`d3035ad9`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/d3035ad9) *(2026-11-29)* — Merge pull request #2604 from qlfu/pr/perf-single-pass-ask-once
+- [`ad92b353`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/ad92b353) *(2026-11-29)* — Merge pull request #2795 from ghptc/fix/write-query-summary-20261129
+- [`0f1328be`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/0f1328be) *(2026-11-29)* — Merge pull request #2971 from Brazzo978/perf/coalesce-written-page-parts
+- [`f366c825`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/f366c825) *(2026-11-29)* — Merge pull request #2814 from Nosheboo/perf/fault-ask-spin-backoff
+- [`5b42f998`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/5b42f998) *(2026-11-29)* — Merge pull request #2834 from 101Leafy/nv/refused-ask
+- [`2a5b86ad`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/2a5b86ad) *(2026-11-29)* — Merge pull request #2854 from ghptc/perf/split-write-watch-20261129
+- [`0ba02ea2`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/0ba02ea2) *(2026-11-29)* — Native size: monitors below 1440 lines or taller than 16:9 get 2560x1440 (start crash at +0x247af2d)
+- [`32b38669`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/32b38669) *(2026-11-29)* — Preload: a short used-pipeline list no longer skips the full warm-up (#3156)
+- [`716a0c99`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/716a0c99) *(2026-11-29)* — Game-requests workflow: catch a post that is only the game, its files or its exe
+- [`7995b81b`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/7995b81b) *(2026-11-29)* — Game-requests workflow: catch "do you have the main exe", skip warnings and technical comments
+- [`fbe3dc20`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/fbe3dc20) *(2026-11-29)* — Game-requests workflow: delete requests instead of answering them
+- [`f72cec77`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/f72cec77) *(2026-11-29)* — XMem: keep 8 GiB of the title's window spare at start, give it back if the 6.5 GB heap is refused
+- [`cec481f4`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/cec481f4) *(2026-11-29)* — F1 menu: SAVE AND CLOSE GAME, and the two save rows at the bottom of the list
+- [`05d1c564`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/05d1c564) *(2026-11-29)* — Shaders: a wave64 compute program is folded before the wave-wide and approximate forms (foliage flickered from an empty shader cache)
+- [`f889bb07`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/f889bb07) *(2026-11-29)* — Merge main (spam workflow) into the v2026.11.29.02 hotfix
+- [`1082df39`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/1082df39) *(2026-11-29)* — Input: pad readings recorded to a file and replayed from one, for unattended test runs
+- [`d7c2d8a7`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/d7c2d8a7) *(2026-11-29)* — Descriptor heap: 393,216 dynamic slots on a capped host (draws dropped as an area streams in)
+- [`b214e008`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/b214e008) *(2026-11-29)* — Descriptor slots: the plain next-fit scan is the default again
+- [`4ffb47bb`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/4ffb47bb) *(2026-11-29)* — Render targets: aliasing off by default and depth twins made at once (block artifacts)
+- [`3222c1eb`](https://github.com/trustno1-coder/VIctory-NVIDIA/commit/3222c1eb) *(2026-11-29)* — Prompts follow the F1 settings only: Xbox pictures by default, keys only with CONTROLS=KEYBOARD or MOUSE AND KEYBOARD on
+
+<!-- UPSTREAM_CHANGELOG_END -->

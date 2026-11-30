@@ -57,6 +57,8 @@ jobs:
           if [ "$MERGE_EXIT" -eq 0 ]; then
             git checkout HEAD -- README.md .github/ || true
             git diff --cached --name-only --diff-filter=A -- .github/workflows/ | xargs -r git rm -f
+            python3 .github/scripts/update_upstream_changelog.py --upstream-ref upstream/main --new-count "${{ steps.fetch.outputs.ahead }}"
+            git add README.md
             git commit --no-edit
             git push origin main
             echo "status=merged" >> "$GITHUB_OUTPUT"
@@ -75,6 +77,8 @@ jobs:
               done
               git checkout HEAD -- README.md .github/ || true
               git diff --cached --name-only --diff-filter=A -- .github/workflows/ | xargs -r git rm -f
+              python3 .github/scripts/update_upstream_changelog.py --upstream-ref upstream/main --new-count "${{ steps.fetch.outputs.ahead }}"
+              git add README.md
               git commit --no-edit
               git push origin main
               echo "status=merged" >> "$GITHUB_OUTPUT"
@@ -191,6 +195,8 @@ jobs:
         if: steps.verify.outputs.ok == 'true'
         shell: pwsh
         run: |
+          python .github/scripts/update_upstream_changelog.py --upstream-ref upstream/main --new-count "${{ needs.sync.outputs.ahead }}"
+          git add README.md
           git commit --no-edit
           git push origin main
 
