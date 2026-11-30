@@ -17,6 +17,11 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.merge.outputs.status }}
+      ahead: ${{ steps.fetch.outputs.ahead }}
+      upstream_sha: ${{ steps.fetch.outputs.upstream_sha }}
+      conflicts: ${{ steps.merge.outputs.conflicts }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -40,45 +45,205 @@ jobs:
           echo "upstream_sha=${UPSTREAM_SHA}" >> "$GITHUB_OUTPUT"
           echo "Upstream commits ahead of main: ${AHEAD} (HEAD: ${UPSTREAM_SHA})"
 
-      - name: Attempt clean merge from upstream/main
+      - name: Attempt merge keeping fork README and workflows
         if: steps.fetch.outputs.ahead != '0'
         id: merge
         run: |
-          if git merge --no-edit upstream/main; then
-            if git push origin main; then
-              echo "status=merged" >> "$GITHUB_OUTPUT"
-              echo "Successfully merged upstream/main (${{ steps.fetch.outputs.upstream_sha }}) and pushed to main."
-            else
-              echo "status=push_blocked" >> "$GITHUB_OUTPUT"
-              echo "conflicts=(upstream modified .github/workflows/*; run ./sync-upstream.ps1 -Merge locally)" >> "$GITHUB_OUTPUT"
-              echo "Push blocked (likely upstream workflow file changes)."
-            fi
+          set +e
+          git merge --no-commit --no-ff upstream/main
+          MERGE_EXIT=$?
+          set -e
+
+          if [ "$MERGE_EXIT" -eq 0 ]; then
+            git checkout HEAD -- README.md .github/ || true
+            git diff --cached --name-only --diff-filter=A -- .github/workflows/ | xargs -r git rm -f
+            git commit --no-edit
+            git push origin main
+            echo "status=merged" >> "$GITHUB_OUTPUT"
           else
-            CONFLICTS=$(git diff --name-only --diff-filter=U | tr '\n' ',' | sed 's/,$//')
-            git merge --abort
-            echo "status=conflict" >> "$GITHUB_OUTPUT"
-            echo "conflicts=${CONFLICTS}" >> "$GITHUB_OUTPUT"
-            echo "Merge conflict detected in: ${CONFLICTS}"
+            CONFLICTS=$(git diff --name-only --diff-filter=U)
+            CODE_CONFLICTS=$(echo "$CONFLICTS" | grep -Ev '^(README\.md|\.github/)' || true)
+
+            if [ -z "$CODE_CONFLICTS" ]; then
+              for f in $CONFLICTS; do
+                if git cat-file -e "HEAD:$f" 2>/dev/null; then
+                  git checkout HEAD -- "$f"
+                  git add "$f"
+                else
+                  git rm -f "$f"
+                fi
+              done
+              git checkout HEAD -- README.md .github/ || true
+              git diff --cached --name-only --diff-filter=A -- .github/workflows/ | xargs -r git rm -f
+              git commit --no-edit
+              git push origin main
+              echo "status=merged" >> "$GITHUB_OUTPUT"
+            else
+              CONFLICTS_CSV=$(echo "$CONFLICTS" | tr '\n' ',' | sed 's/,$//')
+              git merge --abort
+              echo "status=needs_windows_verify" >> "$GITHUB_OUTPUT"
+              echo "conflicts=${CONFLICTS_CSV}" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
-      - name: Report sync conflict or workflow push block via Issue
-        if: steps.merge.outputs.status == 'conflict' || steps.merge.outputs.status == 'push_blocked'
+      - name: Close open sync conflict issue on clean merge
+        if: steps.merge.outputs.status == 'merged'
         uses: actions/github-script@v7
         with:
           script: |
-            const ahead = '${{ steps.fetch.outputs.ahead }}';
             const sha = '${{ steps.fetch.outputs.upstream_sha }}';
-            const conflicts = '${{ steps.merge.outputs.conflicts }}'.split(',').filter(Boolean);
+            const title = 'Upstream sync conflict with trustno1-coder/VIctory-NVIDIA';
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50,
+            });
+            const existing = issues.find(i => !i.pull_request && i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Automatically synced with \`trustno1-coder/VIctory-NVIDIA\` (\`main\` @ \`${sha}\`). Closing issue.`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                state: 'closed',
+              });
+            }
+
+  verify-and-push:
+    needs: sync
+    if: needs.sync.outputs.status == 'needs_windows_verify'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Configure git identity and fetch upstream
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/trustno1-coder/VIctory-NVIDIA.git
+          git fetch upstream main
+
+      - name: Auto-resolve conflicts preserving fork changes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          git merge -X ours --no-commit --no-ff upstream/main | Out-Host
+          $unmerged = git diff --name-only --diff-filter=U
+          foreach ($f in $unmerged) {
+            if ([string]::IsNullOrWhiteSpace($f)) { continue }
+            git cat-file -e "HEAD:$f" 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              git checkout --ours -- "$f"
+              git add "$f"
+            } else {
+              git rm -f "$f"
+            }
+          }
+          $ErrorActionPreference = 'Stop'
+          git checkout HEAD -- README.md .github/
+          $addedWorkflows = git diff --cached --name-only --diff-filter=A -- .github/workflows/
+          foreach ($wf in $addedWorkflows) {
+            if (-not [string]::IsNullOrWhiteSpace($wf)) {
+              git rm -f "$wf"
+            }
+          }
+
+      - name: Verify policy and workspace compilation
+        id: verify
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo xtask policy
+          if ($LASTEXITCODE -ne 0) {
+            "ok=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "reason=cargo xtask policy failed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          cargo check --workspace --tests
+          if ($LASTEXITCODE -ne 0) {
+            "ok=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "reason=cargo check --workspace --tests failed after auto-merge (-X ours)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          "ok=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Commit and push verified merge
+        if: steps.verify.outputs.ok == 'true'
+        shell: pwsh
+        run: |
+          git commit --no-edit
+          git push origin main
+
+      - name: Close open sync conflict issue on verified merge
+        if: steps.verify.outputs.ok == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = '${{ needs.sync.outputs.upstream_sha }}';
+            const title = 'Upstream sync conflict with trustno1-coder/VIctory-NVIDIA';
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50,
+            });
+            const existing = issues.find(i => !i.pull_request && i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Automatically resolved conflicts (preserving fork changes), verified build, and merged \`trustno1-coder/VIctory-NVIDIA\` (\`main\` @ \`${sha}\`). Closing issue.`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                state: 'closed',
+              });
+            }
+
+      - name: Abort merge and report failure via Issue
+        if: steps.verify.outputs.ok != 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ahead = '${{ needs.sync.outputs.ahead }}';
+            const sha = '${{ needs.sync.outputs.upstream_sha }}';
+            const conflicts = '${{ needs.sync.outputs.conflicts }}'.split(',').filter(Boolean);
+            const reason = '${{ steps.verify.outputs.reason }}';
             const title = 'Upstream sync conflict with trustno1-coder/VIctory-NVIDIA';
             const body = [
-              `Automatic merge from \`trustno1-coder/VIctory-NVIDIA\` (\`main\` @ \`${sha}\`, ${ahead} new commit(s)) encountered conflicts and was aborted to keep \`main\` clean.`,
+              `Automatic merge from \`trustno1-coder/VIctory-NVIDIA\` (\`main\` @ \`${sha}\`, ${ahead} new commit(s)) auto-resolved conflicts with \`-X ours\` but failed verification (\`${reason}\`), so it was aborted to keep \`main\` clean.`,
               '',
               '### Conflicting files',
               ...conflicts.map(f => `- \`${f}\``),
               '',
               '### How to resolve locally',
               '```powershell',
-              './sync-upstream.ps1 -Merge',
+              'git fetch upstream main',
+              'git merge upstream/main',
+              '# resolve conflicts keeping fork changes and verify cargo check --workspace --tests',
               'git push origin main',
               '```',
             ].join('\n');
@@ -105,3 +270,4 @@ jobs:
                 body,
               });
             }
+
