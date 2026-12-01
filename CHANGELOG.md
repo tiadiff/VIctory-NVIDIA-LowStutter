@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2026-12-01] - Initial Setup
+## [2026-12-01]
 
 ### Added
 - Created CHANGELOG.md file following AGENTS.md guidelines
